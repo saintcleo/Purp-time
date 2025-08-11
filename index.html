@@ -1,1 +1,252 @@
-<!doctype html><html><body><h1>Purple Glow Timer</h1></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Purple Glow Timer</title>
+
+<!-- PWA bits -->
+<meta name="theme-color" content="#a770ff">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<style>
+  :root{
+    --bg:#0b0a10;
+    --fg:#e9e6ff;
+    --btn:#1a1726;
+    --btn-hover:#221c34;
+    --accent:#a770ff;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: radial-gradient(1200px 1200px at 50% 20%, #140f22 0%, var(--bg) 60%);
+    color:var(--fg);
+    font-family: -apple-system,BlinkMacSystemFont,Inter,Segoe UI,Roboto,system-ui,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .app{width:min(560px,94vw); padding:28px 20px 22px; box-sizing:border-box}
+  .face{
+    display:flex; align-items:center; justify-content:center;
+    height:42vh; min-height:240px; max-height:420px;
+    border-radius:28px;
+    background: linear-gradient(180deg, rgba(167,112,255,.06), rgba(0,0,0,0)) border-box,
+                radial-gradient(180px 140px at 50% 100%, rgba(167,112,255,.12), transparent 70%) border-box;
+    border:1px solid rgba(167,112,255,.22);
+  }
+  .time{
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;
+    font-weight:700;
+    font-size:clamp(56px,12.5vw,120px);
+    line-height:1;
+    color:var(--fg);
+    text-shadow:
+      0 0 10px rgba(165,110,255,.45),
+      0 0 22px rgba(165,110,255,.35),
+      0 0 42px rgba(165,110,255,.25),
+      0 0 68px rgba(165,110,255,.15);
+    filter: drop-shadow(0 10px 30px rgba(167,112,255,.12));
+    user-select:none;
+  }
+  .running .time{ animation: throb 2s ease-in-out infinite }
+  @keyframes throb{
+    0%,100%{ text-shadow:
+      0 0 8px rgba(165,110,255,.40),
+      0 0 18px rgba(165,110,255,.30),
+      0 0 36px rgba(165,110,255,.20),
+      0 0 60px rgba(165,110,255,.12);
+      transform:translateY(0);
+    }
+    50%{ text-shadow:
+      0 0 12px rgba(165,110,255,.55),
+      0 0 26px rgba(165,110,255,.45),
+      0 0 50px rgba(165,110,255,.32),
+      0 0 90px rgba(165,110,255,.18);
+      transform:translateY(-1px);
+    }
+  }
+  .controls{ display:flex; gap:12px; justify-content:space-between; margin-top:18px; flex-wrap:wrap }
+  button{
+    flex:1 1 auto; padding:14px 16px; border-radius:16px;
+    border:1px solid rgba(167,112,255,.22);
+    background: linear-gradient(0deg, var(--btn), #12101c);
+    color:var(--fg); font-weight:600; font-size:16px; letter-spacing:.2px;
+    cursor:pointer; transition:transform .04s ease, background .2s ease, border-color .2s ease;
+    touch-action:manipulation;
+  }
+  button:active{ transform:translateY(1px) scale(.99) }
+  button:hover{ background:var(--btn-hover) }
+  .primary{
+    background: linear-gradient(180deg, #2d2443, #1d1634);
+    border-color: rgba(167,112,255,.36);
+    box-shadow: inset 0 0 0 1px rgba(167,112,255,.14),
+                0 8px 32px rgba(167,112,255,.16);
+  }
+  .danger{ border-color:rgba(255,90,120,.35); background:linear-gradient(180deg,#2a1720,#1b0f16) }
+  .setter{ margin-top:16px; padding:14px 14px 10px; border:1px solid rgba(167,112,255,.22); border-radius:16px;
+           background:linear-gradient(180deg, rgba(167,112,255,.06), rgba(0,0,0,0)) }
+  .setter h2{ margin:0 0 10px; font-size:14px; font-weight:700; opacity:.85; letter-spacing:.3px }
+  .fields{ display:flex; gap:10px; align-items:center }
+  .num{ flex:1 1 0; display:flex; flex-direction:column; gap:6px }
+  label{ font-size:12px; opacity:.8 }
+  input[type="number"]{
+    width:100%; padding:12px 12px; font-size:18px; color:var(--fg);
+    background:#141224; border:1px solid rgba(167,112,255,.28); border-radius:12px; outline:none;
+    -moz-appearance:textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
+  .apply-row{ margin-top:10px; display:flex; gap:10px }
+  .ghost{ background:#12101c }
+  .foot{ text-align:center; opacity:.6; font-size:12px; margin-top:12px }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="face"><div class="time" id="time">00:00</div></div>
+
+    <div class="controls">
+      <button id="startPause" class="primary">Start</button>
+      <button id="reset" class="ghost">Reset</button>
+      <button id="quick1m">+1m</button>
+    </div>
+
+    <div class="setter" aria-label="Set timer">
+      <h2>Set Time</h2>
+      <div class="fields">
+        <div class="num">
+          <label for="mins">Minutes</label>
+          <input id="mins" type="number" min="0" max="599" step="1" value="1" inputmode="numeric" pattern="[0-9]*">
+        </div>
+        <div class="num">
+          <label for="secs">Seconds</label>
+          <input id="secs" type="number" min="0" max="59" step="1" value="0" inputmode="numeric" pattern="[0-9]*">
+        </div>
+      </div>
+      <div class="apply-row">
+        <button id="apply" class="primary">Apply</button>
+        <button id="clear" class="danger">Clear</button>
+      </div>
+      <div class="foot">Tip: tap “+1m” while paused to top up.</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const timeEl = document.getElementById('time');
+  const appEl = document.getElementById('app');
+  const startPauseBtn = document.getElementById('startPause');
+  const resetBtn = document.getElementById('reset');
+  const quick1mBtn = document.getElementById('quick1m');
+  const minsEl = document.getElementById('mins');
+  const secsEl = document.getElementById('secs');
+  const applyBtn = document.getElementById('apply');
+  const clearBtn = document.getElementById('clear');
+
+  let remaining = 60;
+  let timerId = null;
+  let targetTs = null;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function fmt(s){
+    const m = Math.floor(s/60);
+    const ss = s % 60;
+    if (m >= 60){
+      const h = Math.floor(m/60);
+      const mm = m % 60;
+      return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+    }
+    return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  }
+  function render(){
+    timeEl.textContent = fmt(remaining);
+    document.title = `${fmt(remaining)} • Timer`;
+  }
+  function setFromFields(){
+    const m = clamp(parseInt(minsEl.value || '0',10),0,599);
+    const s = clamp(parseInt(secsEl.value || '0',10),0,59);
+    remaining = clamp(m*60 + s, 0, 599*60 + 59);
+    render();
+  }
+  function tick(){
+    const now = Date.now();
+    remaining = Math.max(0, Math.ceil((targetTs - now)/1000));
+    render();
+    if (remaining <= 0){
+      stop(true);
+      chime();
+    }
+  }
+  function start(){
+    if (remaining <= 0 || timerId) return;
+    targetTs = Date.now() + remaining*1000;
+    timerId = setInterval(tick, 250);
+    appEl.classList.add('running');
+    startPauseBtn.textContent = 'Pause';
+  }
+  function stop(finished=false){
+    if (timerId){ clearInterval(timerId); timerId = null; }
+    appEl.classList.remove('running');
+    startPauseBtn.textContent = finished ? 'Start' : 'Resume';
+  }
+  function reset(){
+    stop();
+    const m = clamp(parseInt(minsEl.value || '0',10),0,599);
+    const s = clamp(parseInt(secsEl.value || '0',10),0,59);
+    remaining = clamp(m*60 + s, 0, 599*60 + 59);
+    render();
+    startPauseBtn.textContent = 'Start';
+  }
+  function clearTime(){
+    stop();
+    remaining = 0;
+    minsEl.value = 0;
+    secsEl.value = 0;
+    render();
+    startPauseBtn.textContent = 'Start';
+  }
+  function chime(){
+    if (navigator.vibrate) navigator.vibrate([120,80,120]);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    o.connect(g); g.connect(ctx.destination);
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.3, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+    o.start(now); o.stop(now + 0.4);
+  }
+
+  startPauseBtn.addEventListener('click', () => timerId ? stop() : start());
+  resetBtn.addEventListener('click', reset);
+  quick1mBtn.addEventListener('click', () => {
+    if (timerId) return;
+    remaining = clamp(remaining + 60, 0, 599*60 + 59);
+    minsEl.value = Math.floor(remaining/60);
+    secsEl.value = remaining % 60;
+    render();
+  });
+  applyBtn.addEventListener('click', () => { stop(); setFromFields(); startPauseBtn.textContent='Start'; });
+  clearBtn.addEventListener('click', clearTime);
+  minsEl.addEventListener('change', setFromFields);
+  secsEl.addEventListener('change', setFromFields);
+  timeEl.addEventListener('click', () => timerId ? stop() : start());
+
+  // PWA: service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
